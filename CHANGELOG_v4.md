@@ -44,6 +44,16 @@ Until v3 flows were proportional, `w_ij = P_i · C_j / Q`, so every producer spl
 - The tariffs and distances are approximate: check them against WITS/TRAINS.
 - The automation levels and the cost weights (0.30 / 0.35 / 0.20) are our choices. They can be changed in `AUTO` and `PARAMS`.
 
-## 4. Other
+## 4. Visuals
+
+- **New colours** for the five producers: blue, orange, aqua, yellow, pink. The old palette failed a colour-blind check: Z (gold) and V (orange) were hard to tell apart even with normal vision. Markets are violet, the hub attack is red and a random failure is grey.
+- **Market figure, now 3 panels on the same price axis:**
+  1. each producer's own curve, with its minimum price as a dot;
+  2. the five curves stacked sideways: each coloured band is one producer, and the edge of the stack is total supply;
+  3. the same stack after X loses 50%: X's band gets thinner and total supply shifts left.
+- Lighter grid, labels in dark text (a readable letter colour on each node and band), and fewer annotation lines crossing the curves.
+- With the new curves a fire takes about 9 months to recover, not 8. The text is updated.
+
+## 5. Other
 
 - The animation cell skips rendering with a message if ffmpeg is not installed (Colab has it).

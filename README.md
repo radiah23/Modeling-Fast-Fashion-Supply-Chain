@@ -48,9 +48,11 @@ D_j(p) = A_j − B_j · p
 
 Then P_i = S_i(p*) and C_j = D_j(p*).
 
-**Edges.** The balance equations do not fix who sells to whom. With 8 producers and 5 consumers there are (8−1)(5−1) = 28 free values. We use the standard maximum-entropy assumption, proportional allocation, where every producer splits its output in the same proportions as the consumers' demand:
+**Edges.** The balance equations do not fix who sells to whom. With 8 producers and 5 consumers there are (8−1)(5−1) = 28 free values. Each producer **ranks the consumer markets by the cost of serving them**, T_ij = (1 + tariff_ij)(1 + φ · distance_ij), and sends more to cheaper ones (structural gravity):
 
-w_ij = P_i · C_j / Q*
+w_ij ∝ P_i · C_j · T_ij^(−θ), scaled so that Σ_j w_ij = P_i and Σ_i w_ij = C_j
+
+θ is the trade elasticity (θ = 5, Head & Mayer 2014). θ = 0 gives the maximum-entropy null model w_ij = P_i · C_j / Q*. In Model v4 each supply curve also has its own shape, S_i(p) = min(K_i, P_i · ((p − c_i)/(p0 − c_i))^(1 − a_i)), where a_i is the producer's automation level.
 
 **How a shock works.** Every event in our simulations shifts a supply curve:
 - **Collapse or strike:** capacity K_i drops, so the curve shifts left.
