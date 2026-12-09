@@ -37,7 +37,6 @@ Until v3 flows were proportional, `w_ij = P_i · C_j / Q`, so every producer spl
 | V (Turkey) | 24% |
 
 - The network plots (sections 2 and 4) and the animation use the new flows.
-- **New figure:** the network next to a bar chart of the share each producer sends to B, old vs new.
 
 ## 3. To check before the final version
 
@@ -47,10 +46,10 @@ Until v3 flows were proportional, `w_ij = P_i · C_j / Q`, so every producer spl
 ## 4. Visuals
 
 - **New colours** for the five producers: blue, orange, aqua, yellow, pink. The old palette failed a colour-blind check: Z (gold) and V (orange) were hard to tell apart even with normal vision. Markets are violet, the hub attack is red and a random failure is grey.
-- **Market figure, now 3 panels on the same price axis:**
-  1. each producer's own curve, with its minimum price as a dot;
-  2. the five curves stacked sideways: each coloured band is one producer, and the edge of the stack is total supply;
-  3. the same stack after X loses 50%: X's band gets thinner and total supply shifts left.
+- **Market figures:**
+  - first figure, two plots side by side: each producer's own curve (its minimum price shown as a dot), and the five curves stacked sideways, where each coloured band is one producer and the edge of the stack is total supply;
+  - second figure, separate: the same stack after X loses 50%. X's band gets thinner and total supply shifts left.
+- **Section 2** shows only the network plot. The table above it still gives each producer's share sent to B.
 - Lighter grid, labels in dark text (a readable letter colour on each node and band), and fewer annotation lines crossing the curves.
 - With the new curves a fire takes about 9 months to recover, not 8. The text is updated.
 
