@@ -2,6 +2,8 @@
 
 **Flora & Radiah · Complex Networks · White paper**
 
+**[Interactive storymap of the project →](https://radiah23.github.io/fast-fashion-network/)** · the hub-shock simulation, on a map, with a slider that re-runs the model.
+
 The fast fashion industry depends on cheap labour, cheap materials and unsafe working conditions, and its production is concentrated in a few Asian countries. We model global clothing trade as a network of countries, combined with a simple supply-and-demand market. This lets us see what happens to production, prices and wages when a hub is hit, when ethical and environmental rules get stricter, and when industry grows.
 
 ---
