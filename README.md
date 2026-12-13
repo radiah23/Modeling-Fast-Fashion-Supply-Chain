@@ -4,7 +4,7 @@
 
 We model global clothing trade as a bipartite network of producer and consumer countries, coupled to a supply-and-demand market. We use it to study what happens to prices, trade volumes and production when the biggest hub loses its factories.
 
-**Storymap:** https://radiah23.github.io/fast-fashion-network/
+**Storymap:** https://radiah23.github.io/Modeling-Fast-Fashion-Supply-Chain/
 
 ---
 
@@ -14,7 +14,7 @@ We model global clothing trade as a bipartite network of producer and consumer c
 |---|---|
 | `Fast_Fashion_Network_Final_Model.ipynb` | **Final model.** All code, figures and results, with outputs saved. |
 | `Fast_Fashion_Network_Report.pdf` | Report: what each plot shows, and the economics and network science behind it. |
-| [Storymap](https://radiah23.github.io/fast-fashion-network/) | Visual story of the project and its results (GitHub Pages). |
+| [Storymap](https://radiah23.github.io/Modeling-Fast-Fashion-Supply-Chain/) | Visual story of the project and its results (GitHub Pages, source in `docs/`). |
 | `fast_fashion_dataset/producers.csv` | Producer countries: 2024 clothing exports, minimum wage (USD/month), factories, workers, rights and environment scores, with source notes. |
 | `fast_fashion_dataset/consumers.csv` | Consumer markets: 2023 clothing imports and world share. |
 
