@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fast Fashion Network: what happens when a hub fails</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--ink:#191919;--ink2:#5c5c5c;--line:#e4e1db;--bg:#faf8f4;--card:#fff;--hub:#ec4647;--rnd:#666;--accent:#6a4ce2;
+--X:#257de0;--Y:#f47230;--Z:#00b894;--V:#f2a600;--W:#ee7fac}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 Georgia,"Times New Roman",serif;color:var(--ink);background:var(--bg)}
+h1,h2,h3,.sans,nav,table,.stat,.ctrl,figcaption,.kicker,footer{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+nav{position:sticky;top:0;z-index:1000;background:rgba(250,248,244,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);font-size:13px;overflow-x:auto;white-space:nowrap}
+nav a{display:inline-block;padding:10px 11px;color:var(--ink2);text-decoration:none}
+nav a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--hub)}
+header{max-width:900px;margin:0 auto;padding:72px 24px 32px}
+header h1{font-size:clamp(34px,5.5vw,56px);line-height:1.05;margin:.2em 0 .3em;letter-spacing:-.02em}
+.kicker{text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:var(--hub);font-weight:700}
+.lede{font-size:20px;color:#333;max-width:700px}
+.links{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.links a{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;text-decoration:none;color:var(--ink)}
+section{max-width:900px;margin:0 auto;padding:48px 24px;border-top:1px solid var(--line)}
+section h2{font-size:28px;margin:.1em 0 .5em;letter-spacing:-.01em}
+section h3{font-size:18px;margin:1.6em 0 .4em}
+.num{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;color:var(--hub);letter-spacing:.1em}
+#map{height:440px;border-radius:10px;border:1px solid var(--line);margin:18px 0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child,#modelTable td:nth-child(2),#modelTable th:nth-child(2){text-align:left}
+th{font-weight:600;color:var(--ink2);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.bar{display:inline-block;height:8px;background:var(--X);border-radius:4px;vertical-align:middle;margin-right:6px}
+.src{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:12px;color:var(--ink2)}
+figure{margin:24px 0}
+figure img{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+figcaption{font-size:13px;color:var(--ink2);margin-top:6px}
+.callout{background:#fff;border-left:4px solid var(--hub);padding:14px 18px;border-radius:0 8px 8px 0;margin:20px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:13px;color:var(--ink2)}
+.events{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.event{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15px}
+.event .y{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:12px;color:var(--hub);font-weight:700}
+.chip{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:4px;padding:0 6px;margin-right:2px}
+.interactive{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.ctrl{display:flex;align-items:center;gap:14px;font-size:15px;flex-wrap:wrap}
+.ctrl input{flex:1;min-width:200px;accent-color:var(--hub)}
+.ctrl output{font-weight:700;font-size:22px;min-width:64px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.cmp .stat b.h{color:var(--hub)} .cmp .stat b.r{color:var(--rnd)}
+#chart{width:100%;height:auto;display:block}
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:6px 0 4px;background:#f1efea}
+.stack div{transition:width .15s;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px -apple-system,Helvetica,Arial,sans-serif;white-space:nowrap;overflow:hidden}
+.legend{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:13px;color:var(--ink2);display:flex;gap:14px;flex-wrap:wrap}
+ul.tight li{margin:.25em 0}
+footer{max-width:900px;margin:0 auto;padding:32px 24px 64px;font-size:13px;color:var(--ink2);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#motivation">01 Motivation</a><a href="#cost">02 Cost of cheap</a><a href="#questions">03 Questions</a><a href="#model">04 Model</a><a href="#market">05 Market</a><a href="#hub">06 Destroy the hub</a><a href="#time">07 Over time</a><a href="#oil">08 Reality check</a><a href="#back">09 Looking back</a><a href="#code">Data &amp; code</a>
+</nav>
+
+<header>
+<div class="kicker">Complex Networks · Aquincum Institute of Technology · Fall 2026</div>
+<h1>Fast Fashion Network: what happens when a hub fails</h1>
+<p class="lede">We model global clothing trade as a network of producer and consumer countries, coupled to a supply-and-demand market. Then we take away the factories of the biggest producer and watch what happens to prices, trade and who makes the world's clothes.</p>
+<p class="sans" style="font-size:14px;color:var(--ink2)">Radiah Khan &amp; Flora Resika</p>
+<div class="links">
+<a href="https://github.com/radiah23/Modeling-Fast-Fashion-Supply-Chain">GitHub repo</a>
+<a href="https://github.com/radiah23/Modeling-Fast-Fashion-Supply-Chain/blob/main/Fast_Fashion_Network_Final_Model.ipynb">Final notebook</a>
+<a href="https://github.com/radiah23/Modeling-Fast-Fashion-Supply-Chain/blob/main/Fast_Fashion_Network_Report.pdf">Report (PDF)</a>
+</div>
+</header>
+
+<section id="motivation">
+<div class="num">01 · MOTIVATION</div>
+<h2>Who makes the world's clothes</h2>
+<p>Global garment trade is worth about <b>$550bn a year</b>, and it is very uneven. China alone makes <b>29.6%</b> of world clothing exports, more than the next seven exporters together.</p>
+<div id="map"></div>
+<div class="split">
+<div>
+<h3>Top producers, 2024</h3>
+<table id="prodTable"><thead><tr><th>Country</th><th>Exports ($bn)</th><th>World share</th><th>Min. wage ($/mo)</th></tr></thead><tbody></tbody></table>
+<p class="src">Sources: WTO 2024, ILO, H&amp;M Group wage data · <code>producers.csv</code></p>
+</div>
+<div>
+<h3>And who buys them</h3>
+<p style="font-size:15px">Five markets take about <b>62%</b> of world clothing imports, led by the EU and the USA.</p>
+<table id="consTable"><thead><tr><th>Market</th><th>Imports ($bn)</th><th>World share</th></tr></thead><tbody></tbody></table>
+<p class="src">Sources: WTO 2023 via Fibre2Fashion · <code>consumers.csv</code></p>
+</div>
+</div>
+</section>
+
+<section id="cost">
+<div class="num">02 · THE COST OF CHEAP</div>
+<h2>Rana Plaza, 2013</h2>
+<p>On 24 April 2013 the Rana Plaza building in Savar, Bangladesh collapsed and killed <b>1,134</b> garment workers. Yet Bangladesh's exports still rose by about 16% the next year, to $23.86bn, and brands cut the prices they paid by about 6%. The network routed around the disaster; the cost stayed with the workers.</p>
+<h3>Fires and collapses</h3>
+<div class="events">
+<div class="event"><div class="y">2012 · KARACHI, PAKISTAN</div>Ali Enterprises fire: 258 deaths.</div>
+<div class="event"><div class="y">2012 · ASHULIA, BANGLADESH</div>Tazreen Fashions fire: 112 deaths.</div>
+<div class="event"><div class="y">2026 · FOSHAN, CHINA</div>Textile factory fire.</div>
+</div>
+<h3>November 2026 strike</h3>
+<p>Wage protests from 1 November 2026 disrupted <b>529 of 3,320</b> Bangladeshi garment factories (16%), affecting 987,190 workers. Workers are asking for Tk 30,000 a month, up from the current minimum of Tk 12,500 (about $102), a 140% rise.</p>
+<p class="src">Sources: ILO, The Daily Star, BGMEA, Reuters via US News.</p>
+</section>
+
+<section id="questions">
+<div class="num">03 · QUESTIONS</div>
+<h2>What we set out to ask</h2>
+<ul class="tight">
+<li>What happens to prices and trade when a hub producer is hit?</li>
+<li>What do ethical and environmental rules do to the network?</li>
+<li>Do more factories raise wages and push production elsewhere?</li>
+</ul>
+<p>We planned five simulations, but after feedback we chose <b>one storyline</b>: reducing or removing production in the biggest hub, and following the consequences through the market and over time.</p>
+</section>
+
+<section id="model">
+<div class="num">04 · THE MODEL</div>
+<h2>Five producers, two markets</h2>
+<p>The real top five exporters have very unequal sizes. Sorted by size, their shares follow a power law in rank, <i>s<sub>r</sub> ∝ r<sup>−α</sup></i> with <b>α = 1.42</b>. We use it to build five generic producers, each matched to a real counterpart, its minimum wage and a chosen level of automation. Two markets, <b>A</b> (like the EU) and <b>B</b> (like the USA), take 70% and 30% of demand.</p>
+<table id="modelTable"><thead><tr><th>Producer</th><th>Real counterpart</th><th>Model share</th><th>Min. wage ($/mo)</th><th>Automation</th><th>Sent to B</th></tr></thead><tbody></tbody></table>
+<h3>Each producer ranks the markets by cost</h3>
+<p>The cost of serving a market comes from its tariff and the shipping distance. Flows follow a structural gravity model, <i>w<sub>ij</sub> ∝ P<sub>i</sub> C<sub>j</sub> T<sub>ij</sub><sup>−θ</sup></i>, with trade elasticity <b>θ = 5</b> (Head &amp; Mayer 2014), balanced so every producer ships its output and every market gets its demand.</p>
+<p>With 2024 costs <b>every producer ranks the EU first</b>. But A only buys 70%, so B goes to those who lose least by going to their second choice: India and China send about a third of their output to B, Bangladesh and Turkey (duty-free in the EU, 13–15% in the USA) less than a quarter.</p>
+<figure><img src="images/network_today.png" alt="Bipartite network of five producers and two markets" loading="lazy"><figcaption>Who sells to whom today. Node size = share, edge width = trade flow.</figcaption></figure>
+</section>
+
+<section id="market">
+<div class="num">05 · THE MARKET</div>
+<h2>Every producer has its own supply curve</h2>
+<p>Each producer has a <b>minimum price</b> (materials + labour + machines; below it nothing is made), a <b>shape</b> set by automation (manual producers rise steadily, automated ones jump up and then turn steep) and a <b>capacity cap</b>. Spare capacity is weighted by the minimum wage: the cheap producers are already maxed out. One world price clears supply and demand, at <i>p*</i> = 1 today.</p>
+<table id="supplyTable"><thead><tr><th>Producer</th><th>Min. wage</th><th>Automation</th><th>Minimum price</th><th>Spare capacity</th></tr></thead><tbody></tbody></table>
+<figure><img src="images/supply_curves.png" alt="Supply curves of the five producers and total supply" loading="lazy"><figcaption>Left: each producer's curve, dots = minimum price. Right: the curves added sideways give total supply, which meets demand at price 1.</figcaption></figure>
+<figure><img src="images/hub_half_shift.png" alt="Total supply shifts left when X loses half of its factories" loading="lazy"><figcaption>When X loses half its factories, total supply shifts left. The price climbs along demand to 1.43 and trade falls to 0.78.</figcaption></figure>
+</section>
+
+<section id="hub">
+<div class="num">06 · INTERACTIVE</div>
+<h2>Destroy China's factories</h2>
+<p>Drag the slider to remove a share of the hub's (X = China) factories. The market is solved again for every value, and compared with the same loss at a random producer (the exact average over all five).</p>
+<div class="interactive">
+<div class="ctrl"><label for="f">Factories destroyed</label><input id="f" type="range" min="0" max="100" step="1" value="50"><output id="fv">50%</output></div>
+<div class="cmp">
+<div class="stat"><span>Hub X is hit</span><b class="h" id="hp">+43%</b><span>world price</span> · <span id="ht">−22% trade</span></div>
+<div class="stat"><span>Random producer is hit</span><b class="r" id="rp">+12%</b><span>world price</span> · <span id="rt">−6% trade</span></div>
+</div>
+<svg id="chart" viewBox="0 0 640 260" role="img" aria-label="Price change vs share destroyed"></svg>
+<div class="sans" style="font-size:13px;color:var(--ink2);margin-top:12px">Who makes the clothing (share of today's total)</div>
+<div class="stack" id="stack"></div>
+<div class="legend" id="legend"></div>
+<p class="sans" id="note" style="font-size:13px;color:var(--ink2);margin:8px 0 0"></p>
+</div>
+<div class="callout"><b>Result:</b> losing the hub is far more damaging than a random failure. After about <b>45%</b> of X's factories are gone, every other producer is at full capacity, and each further factory lost is clothing nobody gets. Turkey's counterpart V, the most expensive producer, grows most (<b>+40%</b>); Vietnam +10%, India +8%, Bangladesh +6%.</div>
+<figure><img src="images/attack_vs_random.png" alt="Trade and price change, hub attack vs random failure" loading="lazy"><figcaption>Targeted attack vs. random failure. Grey: other producers at full capacity.</figcaption></figure>
+<figure><img src="images/who_takes_over.png" alt="Stacked area chart of production as X loses factories" loading="lazy"><figcaption>Who takes over: V fills most of the gap; Y and W were already running at full speed.</figcaption></figure>
+<figure><img src="images/network_before_after.png" alt="Trade network before and after X loses half its factories" loading="lazy"><figcaption>The network before and after a 50% loss: price +43%, trade −22%.</figcaption></figure>
+</section>
+
+<section id="time">
+<div class="num">07 · OVER TIME</div>
+<h2>The price overshoots, then recovers</h2>
+<p>Markets don't jump to the new equilibrium at once. We let X lose 50% of its factories and run the model month by month:</p>
+<ul class="tight">
+<li>Other producers can close only <b>30%</b> of the gap to their capacity each month.</li>
+<li>X repairs <b>8%</b> of the remaining damage each month.</li>
+<li>Expensive producers build new capacity while the price is high.</li>
+</ul>
+<div class="stats">
+<div class="stat"><b style="color:var(--hub)">+51%</b><span>price in the first month, above the instant equilibrium of +43%</span></div>
+<div class="stat"><b>~9 months</b><span>until the market is back to normal</span></div>
+<div class="stat"><b style="color:var(--V)">+28%</b><span>peak extra output of V (Turkey), in month 2</span></div>
+</div>
+<figure><img src="images/time_shock.png" alt="Price and trade over 24 months after X loses half its factories" loading="lazy"><figcaption>Right after the shock the price overshoots, because the others have not reacted yet; it falls as they ramp up and X rebuilds.</figcaption></figure>
+<figure><img src="images/time_producers.png" alt="Output change of each producer month by month" loading="lazy"><figcaption>V has the most room and builds new capacity, so it grows most and longest. Y and W can add only a few percent.</figcaption></figure>
+<p class="src">The repair and reaction speeds are our choices, not fitted to clothing data. Section 08 checks them against oil.</p>
+</section>
+
+<section id="oil">
+<div class="num">08 · REALITY CHECK</div>
+<h2>Abqaiq, 2019</h2>
+<p>Clothing has no good data on what happens right after a shock, but oil does. The attack of 14 September 2019 on Abqaiq and Khurais cut about <b>5.7m barrels a day</b>, half of Saudi output and 5% of world supply, and almost all spare capacity sat in Saudi Arabia itself.</p>
+<p>We ran our own time model on oil and fitted just two numbers: a <b>repair half-life of 5.5 days</b> and <b>inventories covering 66%</b> of the gap. With them the model goes through all four real Brent prices, from +14.6% on day 2 to 0% on day 13. As a check we did not fit, Saudi output is back to 95% on day 9 in the model; reports said 2 to 4 weeks.</p>
+<figure><img src="images/oil_fit.png" alt="Model fitted to the Brent price after Abqaiq" loading="lazy"><figcaption>Without inventories the model would predict a jump of over 100%. Buyers filling two thirds of the gap from stock kept it at 15%.</figcaption></figure>
+<h3>Back to clothing, with retail stock</h3>
+<p>Retailers hold about two months of sales in stock. Carrying the oil-fitted inventory cover over to clothing, the peak price rise after the hub loses half its factories falls from <b>+51% to +15%</b>, and <b>54%</b> of the stock is still left after a year.</p>
+<figure><img src="images/clothing_with_stock.png" alt="Clothing price with and without retail stock" loading="lazy"><figcaption>Retail stock absorbs most of the first shock; the recovery time stays that of section 07.</figcaption></figure>
+</section>
+
+<section id="back">
+<div class="num">09 · LOOKING BACK</div>
+<h2>What we learned, and what's missing</h2>
+<p>Adding minimum wages gave the model <b>spare capacity</b>: cheap producers are already maxed out and can't step in, which the simpler proportional model could not show. That is why the hub's loss is so much worse than a random failure.</p>
+<h3>Limitations</h3>
+<ul class="tight">
+<li>Tariffs and distances are approximate.</li>
+<li>Automation levels and cost weights are chosen, not measured.</li>
+<li>Recovery speeds are checked on oil, not fitted to clothing data.</li>
+<li>Five producers and two markets: a deliberately small world.</li>
+</ul>
+<h3>Not built yet</h3>
+<ul class="tight">
+<li>Rana Plaza-style factory nodes inside a country.</li>
+<li>Brand ethics thresholds.</li>
+<li>Factory growth with rising wages.</li>
+<li>Pollution haven effect.</li>
+</ul>
+</section>
+
+<section id="code">
+<div class="num">DATA &amp; CODE</div>
+<h2>Reproduce it</h2>
+<p>Everything runs in one Python notebook (NumPy, pandas, NetworkX, SciPy <code>brentq</code>, matplotlib). Open it from the repository root and run all cells; on Colab it clones the repo to get the data.</p>
+<ul class="tight">
+<li><a href="https://github.com/radiah23/Modeling-Fast-Fashion-Supply-Chain/blob/main/Fast_Fashion_Network_Final_Model.ipynb"><code>Fast_Fashion_Network_Final_Model.ipynb</code></a>: final model, with all outputs saved</li>
+<li><a href="https://github.com/radiah23/Modeling-Fast-Fashion-Supply-Chain/blob/main/Fast_Fashion_Network_Report.pdf"><code>Fast_Fashion_Network_Report.pdf</code></a>: what each plot shows, and the economics and network science behind it</li>
+<li><a href="https://github.com/radiah23/Modeling-Fast-Fashion-Supply-Chain/tree/main/fast_fashion_dataset"><code>fast_fashion_dataset/</code></a>: <code>producers.csv</code> (exports, wages, factories, workers, rights and environment scores) and <code>consumers.csv</code> (imports and world shares)</li>
+</ul>
+<p class="src">Data sources: WTO export and import statistics (2023–2024), ILO and H&amp;M Group wage data, BGMEA, ITUC Global Rights Index 2026, Yale EPI 2026, Head &amp; Mayer (2014), Congressional Research Service, IEA, and press reports on Abqaiq.</p>
+</section>
+
+<footer>Radiah Khan &amp; Flora Resika · Complex Networks final project, Fall 2026 · Map tiles © OpenStreetMap contributors, © CARTO</footer>
+
+<script>
+const DATA = {"model":{"f":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100],"hub_price":[0.0,0.5,1.0,1.5,2.0,2.5,3.0,3.51,4.01,4.51,5.16,5.84,6.58,7.33,8.12,9.04,9.97,10.9,11.83,12.76,13.69,14.62,15.56,16.49,17.43,18.36,19.3,20.24,21.18,22.12,23.06,24.0,24.95,25.89,26.83,27.78,28.73,29.67,30.62,31.57,32.52,33.47,34.42,35.4,36.49,37.59,38.69,39.78,40.88,41.98,43.08,44.17,45.27,46.37,47.46,48.56,49.66,50.76,51.85,52.95,54.05,55.15,56.24,57.34,58.44,59.53,60.63,61.73,62.83,63.92,65.02,66.12,67.21,68.31,69.41,70.51,71.6,72.7,73.8,74.89,75.99,77.09,78.19,79.28,80.38,81.48,82.57,83.67,84.77,85.87,86.96,88.06,89.16,90.26,91.35,92.45,93.55,94.64,95.74,96.84,97.94],"hub_trade":[0.0,-0.25,-0.5,-0.75,-1.0,-1.25,-1.5,-1.75,-2.0,-2.26,-2.58,-2.92,-3.29,-3.66,-4.06,-4.52,-4.98,-5.45,-5.91,-6.38,-6.84,-7.31,-7.78,-8.25,-8.71,-9.18,-9.65,-10.12,-10.59,-11.06,-11.53,-12.0,-12.47,-12.95,-13.42,-13.89,-14.36,-14.84,-15.31,-15.79,-16.26,-16.74,-17.21,-17.7,-18.25,-18.79,-19.34,-19.89,-20.44,-20.99,-21.54,-22.09,-22.64,-23.18,-23.73,-24.28,-24.83,-25.38,-25.93,-26.48,-27.02,-27.57,-28.12,-28.67,-29.22,-29.77,-30.32,-30.86,-31.41,-31.96,-32.51,-33.06,-33.61,-34.16,-34.7,-35.25,-35.8,-36.35,-36.9,-37.45,-38.0,-38.54,-39.09,-39.64,-40.19,-40.74,-41.29,-41.84,-42.38,-42.93,-43.48,-44.03,-44.58,-45.13,-45.68,-46.22,-46.77,-47.32,-47.87,-48.42,-48.97],"rnd_price":[0.0,0.16,0.32,0.48,0.64,0.8,0.97,1.13,1.29,1.45,1.64,1.84,2.05,2.26,2.48,2.72,2.97,3.22,3.46,3.71,3.96,4.21,4.45,4.7,4.95,5.2,5.45,5.7,5.95,6.2,6.45,6.7,6.95,7.2,7.45,7.7,7.95,8.2,8.45,8.71,8.96,9.21,9.47,9.73,10.01,10.29,10.58,10.86,11.14,11.43,11.71,11.99,12.28,12.56,12.85,13.14,13.43,13.71,14.0,14.29,14.58,14.87,15.16,15.45,15.74,16.03,16.33,16.62,16.91,17.2,17.49,17.78,18.08,18.37,18.66,18.95,19.25,19.54,19.83,20.13,20.42,20.71,21.01,21.3,21.59,21.89,22.18,22.48,22.77,23.06,23.36,23.65,23.95,24.24,24.53,24.83,25.13,25.42,25.72,26.02,26.31],"rnd_trade":[0.0,-0.08,-0.16,-0.24,-0.32,-0.4,-0.48,-0.56,-0.64,-0.72,-0.82,-0.92,-1.02,-1.13,-1.24,-1.36,-1.48,-1.61,-1.73,-1.86,-1.98,-2.1,-2.23,-2.35,-2.48,-2.6,-2.72,-2.85,-2.97,-3.1,-3.22,-3.35,-3.47,-3.6,-3.72,-3.85,-3.98,-4.1,-4.23,-4.35,-4.48,-4.61,-4.73,-4.86,-5.0,-5.15,-5.29,-5.43,-5.57,-5.71,-5.85,-6.0,-6.14,-6.28,-6.43,-6.57,-6.71,-6.86,-7.0,-7.15,-7.29,-7.43,-7.58,-7.73,-7.87,-8.02,-8.16,-8.31,-8.45,-8.6,-8.75,-8.89,-9.04,-9.18,-9.33,-9.48,-9.62,-9.77,-9.92,-10.06,-10.21,-10.36,-10.5,-10.65,-10.8,-10.94,-11.09,-11.24,-11.38,-11.53,-11.68,-11.83,-11.97,-12.12,-12.27,-12.41,-12.56,-12.71,-12.86,-13.01,-13.16],"hub_out":[[0.5486,0.2046,0.1149,0.0763,0.0556],[0.5431,0.206,0.1157,0.0768,0.0559],[0.5376,0.2074,0.1164,0.0773,0.0563],[0.5321,0.2088,0.1171,0.0778,0.0567],[0.5267,0.2102,0.1179,0.0783,0.057],[0.5212,0.2116,0.1186,0.0788,0.0574],[0.5157,0.213,0.1193,0.0793,0.0577],[0.5102,0.2143,0.12,0.0798,0.0581],[0.5047,0.2157,0.1208,0.0803,0.0585],[0.4992,0.2171,0.1215,0.0807,0.0588],[0.4937,0.2174,0.1224,0.0814,0.0593],[0.4883,0.2174,0.1234,0.082,0.0598],[0.4828,0.2174,0.1245,0.0827,0.0598],[0.4773,0.2174,0.1256,0.0834,0.0598],[0.4718,0.2174,0.1264,0.0841,0.0598],[0.4663,0.2174,0.1264,0.085,0.0598],[0.4608,0.2174,0.1264,0.0859,0.0598],[0.4553,0.2174,0.1264,0.0867,0.0598],[0.4498,0.2174,0.1264,0.0875,0.0598],[0.4444,0.2174,0.1264,0.0884,0.0598],[0.4389,0.2174,0.1264,0.0892,0.0598],[0.4334,0.2174,0.1264,0.09,0.0598],[0.4279,0.2174,0.1264,0.0908,0.0598],[0.4224,0.2174,0.1264,0.0916,0.0598],[0.4169,0.2174,0.1264,0.0925,0.0598],[0.4114,0.2174,0.1264,0.0933,0.0598],[0.406,0.2174,0.1264,0.0941,0.0598],[0.4005,0.2174,0.1264,0.0948,0.0598],[0.395,0.2174,0.1264,0.0956,0.0598],[0.3895,0.2174,0.1264,0.0964,0.0598],[0.384,0.2174,0.1264,0.0972,0.0598],[0.3785,0.2174,0.1264,0.098,0.0598],[0.373,0.2174,0.1264,0.0987,0.0598],[0.3676,0.2174,0.1264,0.0995,0.0598],[0.3621,0.2174,0.1264,0.1003,0.0598],[0.3566,0.2174,0.1264,0.101,0.0598],[0.3511,0.2174,0.1264,0.1018,0.0598],[0.3456,0.2174,0.1264,0.1025,0.0598],[0.3401,0.2174,0.1264,0.1033,0.0598],[0.3346,0.2174,0.1264,0.104,0.0598],[0.3292,0.2174,0.1264,0.1048,0.0598],[0.3237,0.2174,0.1264,0.1055,0.0598],[0.3182,0.2174,0.1264,0.1062,0.0598],[0.3127,0.2174,0.1264,0.1068,0.0598],[0.3072,0.2174,0.1264,0.1068,0.0598],[0.3017,0.2174,0.1264,0.1068,0.0598],[0.2962,0.2174,0.1264,0.1068,0.0598],[0.2908,0.2174,0.1264,0.1068,0.0598],[0.2853,0.2174,0.1264,0.1068,0.0598],[0.2798,0.2174,0.1264,0.1068,0.0598],[0.2743,0.2174,0.1264,0.1068,0.0598],[0.2688,0.2174,0.1264,0.1068,0.0598],[0.2633,0.2174,0.1264,0.1068,0.0598],[0.2578,0.2174,0.1264,0.1068,0.0598],[0.2524,0.2174,0.1264,0.1068,0.0598],[0.2469,0.2174,0.1264,0.1068,0.0598],[0.2414,0.2174,0.1264,0.1068,0.0598],[0.2359,0.2174,0.1264,0.1068,0.0598],[0.2304,0.2174,0.1264,0.1068,0.0598],[0.2249,0.2174,0.1264,0.1068,0.0598],[0.2194,0.2174,0.1264,0.1068,0.0598],[0.214,0.2174,0.1264,0.1068,0.0598],[0.2085,0.2174,0.1264,0.1068,0.0598],[0.203,0.2174,0.1264,0.1068,0.0598],[0.1975,0.2174,0.1264,0.1068,0.0598],[0.192,0.2174,0.1264,0.1068,0.0598],[0.1865,0.2174,0.1264,0.1068,0.0598],[0.181,0.2174,0.1264,0.1068,0.0598],[0.1756,0.2174,0.1264,0.1068,0.0598],[0.1701,0.2174,0.1264,0.1068,0.0598],[0.1646,0.2174,0.1264,0.1068,0.0598],[0.1591,0.2174,0.1264,0.1068,0.0598],[0.1536,0.2174,0.1264,0.1068,0.0598],[0.1481,0.2174,0.1264,0.1068,0.0598],[0.1426,0.2174,0.1264,0.1068,0.0598],[0.1371,0.2174,0.1264,0.1068,0.0598],[0.1317,0.2174,0.1264,0.1068,0.0598],[0.1262,0.2174,0.1264,0.1068,0.0598],[0.1207,0.2174,0.1264,0.1068,0.0598],[0.1152,0.2174,0.1264,0.1068,0.0598],[0.1097,0.2174,0.1264,0.1068,0.0598],[0.1042,0.2174,0.1264,0.1068,0.0598],[0.0987,0.2174,0.1264,0.1068,0.0598],[0.0933,0.2174,0.1264,0.1068,0.0598],[0.0878,0.2174,0.1264,0.1068,0.0598],[0.0823,0.2174,0.1264,0.1068,0.0598],[0.0768,0.2174,0.1264,0.1068,0.0598],[0.0713,0.2174,0.1264,0.1068,0.0598],[0.0658,0.2174,0.1264,0.1068,0.0598],[0.0603,0.2174,0.1264,0.1068,0.0598],[0.0549,0.2174,0.1264,0.1068,0.0598],[0.0494,0.2174,0.1264,0.1068,0.0598],[0.0439,0.2174,0.1264,0.1068,0.0598],[0.0384,0.2174,0.1264,0.1068,0.0598],[0.0329,0.2174,0.1264,0.1068,0.0598],[0.0274,0.2174,0.1264,0.1068,0.0598],[0.0219,0.2174,0.1264,0.1068,0.0598],[0.0165,0.2174,0.1264,0.1068,0.0598],[0.011,0.2174,0.1264,0.1068,0.0598],[0.0055,0.2174,0.1264,0.1068,0.0598],[0.0,0.2174,0.1264,0.1068,0.0598]],"P0":[0.5486,0.2046,0.1149,0.0763,0.0556],"f_full":45.0,"time":{"price":[51.32,39.58,29.5,21.96,16.06,10.9,6.78,4.21,2.35,0.67,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"trade":[-25.66,-19.79,-14.75,-10.98,-8.03,-5.45,-3.39,-2.1,-1.17,-0.34,0.0,-0.0,0.0,-0.0,0.0,-0.0,0.0,-0.0,0.0,0.0,0.0,0.0,-0.0,0.0,-0.0],"price_stock":[15.12,11.04,8.33,6.03,4.59,3.62,2.88,2.21,1.84,1.51,1.0,0.08,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}},"producers":[{"iso3":"CHN","country":"China","exports_2024_usd_bn":"165.24","world_share_2024_pct":"29.64","wage_usd_month":"482","garment_workers_million":"22.5"},{"iso3":"BGD","country":"Bangladesh","exports_2024_usd_bn":"38.48","world_share_2024_pct":"6.9","wage_usd_month":"102","garment_workers_million":"5.0"},{"iso3":"VNM","country":"Vietnam","exports_2024_usd_bn":"33.94","world_share_2024_pct":"6.09","wage_usd_month":"163","garment_workers_million":"5.0"},{"iso3":"TUR","country":"Turkey","exports_2024_usd_bn":"17.91","world_share_2024_pct":"3.21","wage_usd_month":"655","garment_workers_million":""},{"iso3":"IND","country":"India","exports_2024_usd_bn":"16.36","world_share_2024_pct":"2.94","wage_usd_month":"124","garment_workers_million":"14.5"},{"iso3":"KHM","country":"Cambodia","exports_2024_usd_bn":"9.89","world_share_2024_pct":"1.77","wage_usd_month":"208","garment_workers_million":"0.75"},{"iso3":"PAK","country":"Pakistan","exports_2024_usd_bn":"9.28","world_share_2024_pct":"1.66","wage_usd_month":"135","garment_workers_million":"5.0"},{"iso3":"IDN","country":"Indonesia","exports_2024_usd_bn":"8.73","world_share_2024_pct":"1.57","wage_usd_month":"172","garment_workers_million":"4.0"}],"consumers":[{"iso3":"EU","market":"European Union","imports_2023_usd_bn":"203","world_import_share_2023_pct":"35.8"},{"iso3":"USA","market":"United States","imports_2023_usd_bn":"89","world_import_share_2023_pct":"15.7"},{"iso3":"JPN","market":"Japan","imports_2023_usd_bn":"26","world_import_share_2023_pct":"4.5"},{"iso3":"GBR","market":"United Kingdom","imports_2023_usd_bn":"21","world_import_share_2023_pct":"3.8"},{"iso3":"KOR","market":"South Korea","imports_2023_usd_bn":"13","world_import_share_2023_pct":"2.3"}]};
+const M = DATA.model, IDS = ["X","Y","Z","V","W"];
+const COL = {X:"#257de0",Y:"#f47230",Z:"#00b894",V:"#f2a600",W:"#ee7fac"};
+const REAL = {X:"China",Y:"Bangladesh",Z:"Vietnam",V:"Turkey",W:"India"};
+const fmt = (v,d=0)=> (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d)+"%";
+
+// Tables
+const pt = document.querySelector("#prodTable tbody"), maxE = +DATA.producers[0].exports_2024_usd_bn;
+DATA.producers.forEach(p=>{pt.insertAdjacentHTML("beforeend",
+ `<tr><td><span class="bar" style="width:${60*p.exports_2024_usd_bn/maxE}px"></span>${p.country}</td><td>${(+p.exports_2024_usd_bn).toFixed(1)}</td><td>${(+p.world_share_2024_pct).toFixed(1)}%</td><td>${p.wage_usd_month}</td></tr>`)});
+const ct = document.querySelector("#consTable tbody");
+DATA.consumers.forEach(c=>ct.insertAdjacentHTML("beforeend",`<tr><td>${c.market}</td><td>${c.imports_2023_usd_bn}</td><td>${(+c.world_import_share_2023_pct).toFixed(1)}%</td></tr>`));
+const chip = k=>`<span class="chip" style="background:${COL[k]}">${k}</span>`;
+const MODEL = [["X","China",.549,482,.50,33],["Y","Bangladesh",.205,102,.15,24],["Z","Vietnam",.115,163,.25,30],["V","Turkey",.076,655,.45,24],["W","India",.056,124,.20,34]];
+MODEL.forEach(r=>document.querySelector("#modelTable tbody").insertAdjacentHTML("beforeend",
+ `<tr><td>${chip(r[0])}</td><td>${r[1]}</td><td>${(100*r[2]).toFixed(1)}%</td><td>${r[3]}</td><td>${Math.round(100*r[4])}%</td><td>${r[5]}%</td></tr>`));
+[["X",482,.50,.53,29],["Y",102,.15,.38,6],["Z",163,.25,.42,10],["V",655,.45,.58,40],["W",124,.20,.39,8]].forEach(r=>
+ document.querySelector("#supplyTable tbody").insertAdjacentHTML("beforeend",
+ `<tr><td>${chip(r[0])} ${REAL[r[0]]}</td><td>$${r[1]}</td><td>${Math.round(100*r[2])}%</td><td>${r[3].toFixed(2)}</td><td>${r[4]}%</td></tr>`));
+
+// Map
+try{
+ const map = L.map("map",{scrollWheelZoom:false,worldCopyJump:true}).setView([30,40],2);
+ L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{attribution:"© OpenStreetMap contributors © CARTO",maxZoom:6}).addTo(map);
+ const LL = {CHN:[35,104],BGD:[23.7,90.4],VNM:[16,107.8],TUR:[39,35],IND:[21,78],KHM:[12.5,105],PAK:[30,70],IDN:[-2,118],
+  EU:[50.1,9],USA:[39,-98],JPN:[36,138],GBR:[54,-2],KOR:[36.5,127.8]};
+ const TOP = {CHN:"X",BGD:"Y",VNM:"Z",TUR:"V",IND:"W"};
+ DATA.producers.forEach(p=>{const k=TOP[p.iso3];
+  L.circleMarker(LL[p.iso3],{radius:4+3*Math.sqrt(+p.exports_2024_usd_bn),color:"#fff",weight:1.5,fillColor:k?COL[k]:"#999",fillOpacity:.85})
+   .bindPopup(`<b>${p.country}</b>${k?" (model producer "+k+")":""}<br>Exports 2024: $${(+p.exports_2024_usd_bn).toFixed(1)}bn (${p.world_share_2024_pct}%)<br>Min. wage: $${p.wage_usd_month}/month`).addTo(map)});
+ DATA.consumers.forEach(c=>L.circleMarker(LL[c.iso3],{radius:4+2*Math.sqrt(+c.imports_2023_usd_bn),color:"#6a4ce2",weight:2.5,fill:false})
+   .bindPopup(`<b>${c.market}</b> (market)<br>Imports 2023: $${c.imports_2023_usd_bn}bn (${c.world_import_share_2023_pct}% of world)`).addTo(map));
+}catch(e){document.getElementById("map").style.display="none"}
+
+// Interactive
+const svg = document.getElementById("chart"), W0=640,H0=260,pad={l:46,r:14,t:14,b:36};
+const ymax = Math.ceil(Math.max(...M.hub_price)/20)*20;
+const x = f=>pad.l+(W0-pad.l-pad.r)*f/100, y = v=>pad.t+(H0-pad.t-pad.b)*(1-v/ymax);
+const path = arr=>arr.map((v,i)=>(i?"L":"M")+x(M.f[i]).toFixed(1)+","+y(v).toFixed(1)).join("");
+let g = `<rect x="${x(M.f_full)}" y="${pad.t}" width="${x(100)-x(M.f_full)}" height="${H0-pad.t-pad.b}" fill="#f1efea"/>
+<text x="${x(M.f_full)+6}" y="${pad.t+14}" font-size="11" fill="#777" font-family="sans-serif">others at full capacity</text>`;
+for(let v=0;v<=ymax;v+=ymax/4) g+=`<line x1="${pad.l}" x2="${W0-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e6e6"/><text x="${pad.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#666" font-family="sans-serif">+${v}%</text>`;
+for(let f=0;f<=100;f+=25) g+=`<text x="${x(f)}" y="${H0-pad.b+16}" text-anchor="middle" font-size="11" fill="#666" font-family="sans-serif">${f}%</text>`;
+g+=`<text x="${(pad.l+W0-pad.r)/2}" y="${H0-4}" text-anchor="middle" font-size="11" fill="#444" font-family="sans-serif">factories destroyed → change in world price</text>
+<path d="${path(M.rnd_price)}" fill="none" stroke="#666" stroke-width="2.2" stroke-dasharray="6 4"/>
+<path d="${path(M.hub_price)}" fill="none" stroke="#ec4647" stroke-width="2.8"/>
+<line id="cur" y1="${pad.t}" y2="${H0-pad.b}" stroke="#191919" stroke-width="1"/>
+<circle id="dh" r="5.5" fill="#ec4647" stroke="#fff" stroke-width="2"/><circle id="dr" r="5" fill="#666" stroke="#fff" stroke-width="2"/>`;
+svg.innerHTML = g;
+const stack = document.getElementById("stack");
+IDS.forEach(k=>stack.insertAdjacentHTML("beforeend",`<div id="s${k}" style="background:${COL[k]}"></div>`));
+document.getElementById("legend").innerHTML = IDS.map(k=>`<span>${chip(k)} ${REAL[k]}</span>`).join("")+`<span>▢ lost output</span>`;
+function update(f){
+ const i=M.f.indexOf(f);
+ document.getElementById("fv").textContent=f+"%";
+ document.getElementById("hp").textContent=fmt(M.hub_price[i]);
+ document.getElementById("ht").textContent=fmt(M.hub_trade[i])+" trade";
+ document.getElementById("rp").textContent=fmt(M.rnd_price[i]);
+ document.getElementById("rt").textContent=fmt(M.rnd_trade[i])+" trade";
+ document.getElementById("cur").setAttribute("x1",x(f)); document.getElementById("cur").setAttribute("x2",x(f));
+ const dh=document.getElementById("dh"), dr=document.getElementById("dr");
+ dh.setAttribute("cx",x(f)); dh.setAttribute("cy",y(M.hub_price[i])); dr.setAttribute("cx",x(f)); dr.setAttribute("cy",y(M.rnd_price[i]));
+ M.hub_out[i].forEach((v,j)=>{const el=document.getElementById("s"+IDS[j]); el.style.width=(100*v)+"%";
+  const ch=100*(v/M.P0[j]-1); el.textContent = 100*v>4 ? IDS[j]+(Math.abs(ch)>=0.5?" "+fmt(ch):"") : ""; el.title=`${REAL[IDS[j]]}: ${(100*v).toFixed(1)}% of today's total (${fmt(ch,1)})`});
+ document.getElementById("note").textContent = f>=M.f_full
+  ? "Every other producer is at full capacity: each further factory X loses is clothing nobody gets."
+  : f===0 ? "Today: the market clears at price 1." : "The others still have spare capacity and step in, led by V (Turkey).";
+}
+const sl=document.getElementById("f"); sl.addEventListener("input",()=>update(+sl.value)); update(50);
+
+// Nav highlight
+const links=[...document.querySelectorAll("nav a")];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}}),{rootMargin:"-45% 0px -50% 0px"});
+document.querySelectorAll("section[id]").forEach(s=>io.observe(s));
+</script>
+</body>
+</html>
