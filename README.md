@@ -1,6 +1,6 @@
 # Fast Fashion Network
 
-**Flora & Radiah · Complex Networks · Final project**
+**Radiah Khan & Flora Resika · Complex Networks · Final project**
 
 We model global clothing trade as a bipartite network of producer and consumer countries, coupled to a supply-and-demand market. We use it to study what happens to prices, trade volumes and production when the biggest hub loses its factories.
 
